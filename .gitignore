@@ -1,0 +1,13 @@
+# Runtime data — generated on first run
+uploads/
+restored/
+nodes/
+metadata/files_metadata.json
+metadata/repair_log.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env

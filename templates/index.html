@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="grid">
+    <div class="card upload-card">
+        <h2>Backup a file</h2>
+        <p>Select a file. The system will split it into blocks, distribute the blocks, and replicate them across nodes.</p>
+
+        <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+            <input type="file" name="file" required>
+            <button type="submit">Backup file</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Storage nodes</h2>
+
+        <div class="nodes">
+            {% for node in data.nodes %}
+                <div class="node {{ 'down' if node.status == 'DOWN' else 'online' }}">
+                    <div>
+                        <strong>{{ node.display_name }}</strong>
+                        <span>{{ node.blocks_count }} block(s)</span>
+                    </div>
+                    <span class="badge">{{ node.status }}</span>
+
+                    {% if node.status == "ONLINE" %}
+                        <form action="{{ url_for('simulate_down', node=node.name) }}" method="POST">
+                            <button class="secondary danger" type="submit">Simulate failure</button>
+                        </form>
+                    {% else %}
+                        <form action="{{ url_for('simulate_up', node=node.name) }}" method="POST">
+                            <button class="secondary" type="submit">Bring online</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Backed up files</h2>
+
+    {% if data.files %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Total blocks</th>
+                        <th>Replication factor</th>
+                        <th>Block locations</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in data.files %}
+                        <tr>
+                            <td><strong>{{ file.filename }}</strong></td>
+                            <td>{{ file.total_blocks }}</td>
+                            <td>{{ file.replication_factor }}</td>
+                            <td>
+                                {% for block, locations in file.blocks.items() %}
+                                    <div class="block-line">
+                                        block {{ block }} → {{ locations | join(", ") }}
+                                    </div>
+                                {% endfor %}
+                            </td>
+                            <td class="actions">
+                                <a class="button-link" href="{{ url_for('restore', filename=file.filename) }}">Restore</a>
+
+                                <form action="{{ url_for('delete', filename=file.filename) }}" method="POST">
+                                    <button class="secondary danger" type="submit">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No file has been backed up yet.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

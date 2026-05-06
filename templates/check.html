@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="card">
+    <h2>Node status</h2>
+    <div class="nodes">
+        {% for node in data.nodes %}
+            <div class="node {{ 'down' if node.status == 'DOWN' else 'online' }}">
+                <div>
+                    <strong>{{ node.display_name }}</strong>
+                    <span>{{ node.blocks_count }} block(s)</span>
+                </div>
+                <span class="badge">{{ node.status }}</span>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="card">
+    <h2>Block health</h2>
+    <p>Current state of every block across all nodes. The system automatically repairs blocks when a node fails.</p>
+
+    {% if data.health %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Block</th>
+                        <th>Copies</th>
+                        <th>Available nodes</th>
+                        <th>Status</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in data.health %}
+                        <tr>
+                            <td>{{ item.filename }}</td>
+                            <td>{{ item.block_index }}</td>
+                            <td>{{ item.actual }}/{{ item.expected }}</td>
+                            <td>{{ item.available_copies | join(", ") or "—" }}</td>
+                            <td><span class="status {{ item.status | lower }}">{{ item.status }}</span></td>
+                            <td>{{ item.message }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No backed up file available for checking.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Repair history</h2>
+    <p>Automatic repair actions taken by the system in response to node failures.</p>
+
+    {% if data.repair_log %}
+        <div class="repair-log">
+            {% for entry in data.repair_log | reverse %}
+                <div class="repair-entry">
+                    <div class="repair-entry-header">
+                        <span class="repair-timestamp">{{ entry.timestamp }}</span>
+                        <span class="repair-trigger">Triggered by: <strong>{{ entry.trigger }}</strong></span>
+                    </div>
+                    <ul class="repair-actions">
+                        {% for action in entry.actions %}
+                            <li class="repair-action {{ action.status | lower }}">
+                                <span class="status {{ 'ok' if action.status == 'REPAIRED' else 'critical' }}">{{ action.status }}</span>
+                                {{ action.message }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No repair actions have been recorded yet.</p>
+    {% endif %}
+</section>
+
+{% endblock %}
